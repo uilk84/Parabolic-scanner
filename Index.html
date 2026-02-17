@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Parabolic Scanner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+        }
+        
+        :root {
+            --bg: #000000;
+            --surface: #0a0a0a;
+            --elevated: #1c1c1e;
+            --border: #2c2c2e;
+            --primary: #00d084;
+            --secondary: #007aff;
+            --warning: #ff9500;
+            --danger: #ff3b30;
+            --text: #ffffff;
+            --text-secondary: #8e8e93;
+        }
+        
+        body {
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 100px;
+        }
+        
+        .header {
+            background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        h1 {
+            font-size: 26px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-top: 5px;
+        }
+        
+        .setup-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            margin: 15px;
+        }
+        
+        .setup-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .setup-list {
+            list-style: none;
+        }
+        
+        .setup-list li {
+            font-size: 13px;
+            color: var(--text-secondary);
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .setup-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .check {
+            color: var(--primary);
+            font-weight: 700;
+        }
+        
+        .controls {
+            background: var(--surface);
+            padding: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .scan-modes {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+        }
+        
+        .mode-btn {
+            background: var(--elevated);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 10px 18px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        
+        .mode-btn.active {
+            background: var(--primary);
+            color: #000;
+            border-color: var(--primary);
+            font-weight: 700;
+        }
+        
+        .filters {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .filter-group label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+        
+        select {
+            background: var(--elevated);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .scan-btn {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: #000;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 15px;
+            width: 100%;
+            cursor: pointer;
+        }
+        
+        .scan-btn:disabled {
+            opacity: 0.5;
+        }
+        
+        .dashboard {
+            background: var(--surface);
+            margin: 15px;
+            border-radius: 16px;
+            padding: 16px;
+            display: none;
+        }
+        
+        .dashboard.active {
+            display: block;
+        }
+        
+        .dash-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .dash-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+        
+        .dash-stats {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .dash-stat {
+            text-align: center;
+        }
+        
+        .dash-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+        
+        .dash-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+        
+        .progress-bg {
+            background: var(--elevated);
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .result-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+            margin: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .result-card.breakout-ready {
+            border-color: var(--primary);
+            box-shadow: 0 0 30px rgba(0, 208, 132, 0.15);
+        }
+        
+        .phase-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        
+        .phase-base { background: rgba(255, 149, 0, 0.2); color: var(--warning); }
+        .phase-breakout { background: rgba(0, 208, 132, 0.2); color: var(--primary); }
+        
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+            padding-right: 80px;
+        }
+        
+        .stock-name h3 {
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+        
+        .stock-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        .price-display {
+            text-align: right;
+        }
+        
+        .current-price {
+            font-size: 28px;
+            font-weight: 800;
+        }
+        
+        .price-change {
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .up { color: var(--primary); }
+        .down { color: var(--danger); }
+        
+        .setup-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .metric {
+            background: var(--elevated);
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+        
+        .metric-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+        
+        .compression-bar {
+            margin: 15px 0;
+        }
+        
+        .compression-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+        
+        .compression-bg {
+            height: 8px;
+            background: var(--elevated);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .compression-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s;
+        }
+        
+        .compression-high { background: var(--primary); }
+        .compression-med { background: var(--warning); }
+        .compression-low { background: var(--danger); }
+        
+        .signal-list {
+            margin-top: 15px;
+        }
+        
+        .signal-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .signal-item:last-child {
+            border-bottom: none;
+        }
+        
+        .signal-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+        
+        .signal-green { background: rgba(0, 208, 132, 0.2); color: var(--primary); }
+        .signal-yellow { background: rgba(255, 149, 0, 0.2); color: var(--warning); }
+        .signal-red { background: rgba(255, 59, 48, 0.2); color: var(--danger); }
+        
+        .action-bar {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .action-btn {
+            flex: 1;
+            background: var(--elevated);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+        }
+        
+        .action-btn.primary {
+            background: var(--primary);
+            color: #000;
+            border-color: var(--primary);
+        }
+        
+        .action-btn.watched {
+            background: var(--primary);
+            color: #000;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 3px solid var(--elevated);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+        
+        /* Chart Modal */
+        .chart-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+        }
+        
+        .chart-modal.active {
+            display: flex;
+        }
+        
+        .chart-header {
+            background: var(--surface);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .chart-title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        
+        .chart-close {
+            background: var(--elevated);
+            border: none;
+            color: var(--text);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        
+        .chart-frame {
+            flex: 1;
+            width: 100%;
+            border: none;
+            background: var(--bg);
+        }
+        
+        .chart-fallback {
+            padding: 40px;
+            text-align: center;
+            display: none;
+        }
+        
+        .chart-link {
+            background: var(--primary);
+            color: #000;
+            padding: 15px 30px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 700;
+            display: inline-block;
+            margin-top: 20px;
+        }
+        
+        /* Watchlist Panel */
+        .watchlist-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            padding: 20px;
+            max-height: 60vh;
+            overflow-y: auto;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            z-index: 999;
+            border-radius: 20px 20px 0 0;
+        }
+        
+        .watchlist-panel.open {
+            transform: translateY(0);
+        }
+        
+        .watchlist-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .watchlist-title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        
+        .close-btn {
+            background: var(--elevated);
+            border: none;
+            color: var(--text);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        
+        .watchlist-item {
+            background: var(--elevated);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .watchlist-info h4 {
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+        
+        .watchlist-info p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        .remove-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        
+        .watchlist-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 20px rgba(0, 208, 132, 0.4);
+            z-index: 1000;
+            cursor: pointer;
+            border: none;
+            color: #000;
+        }
+        
+        .watchlist-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--danger);
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .toast {
+            position: fixed;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 16px 24px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 3000;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Parabolic Scanner</h1>
+        <div class="subtitle">Find NCI-style setups before they break</div>
+    </div>
+    
+    <div class="setup-card">
+        <div class="setup-title">The Setup We Hunt</div>
+        <ul class="setup-list">
+            <li><span class="check">✓</span> Price tightening near VWAP</li>
+            <li><span class="check">✓</span> Volatility contraction (Bollinger squeeze)</li>
+            <li><span class="check">✓</span> RSI neutral-rising (40-60 range)</li>
+            <li><span class="check">✓</span> Volume declining (quiet before storm)</li>
+            <li><span class="check">✓</span> Higher lows structure</li>
+            <li><span class="check">✓</span> Ready for expansion</li>
+        </ul>
+    </div>
+    
+    <div class="controls">
+        <div class="scan-modes">
+            <button class="mode-btn active" onclick="setMode('prebreakout', this)">Pre-Breakout</button>
+            <button class="mode-btn" onclick="setMode('breaking', this)">Breaking Now</button>
+            <button class="mode-btn" onclick="setMode('trending', this)">In Trend</button>
+        </div>
+        
+        <div class="filters">
+            <div class="filter-group">
+                <label>Max Price</label>
+                <select id="maxPrice">
+                    <option value="2">$2.00</option>
+                    <option value="5" selected>$5.00</option>
+                    <option value="10">$10.00</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Min Setup Score</label>
+                <select id="minScore">
+                    <option value="60">60+ (Developing)</option>
+                    <option value="75" selected>75+ (High Prob)</option>
+                    <option value="85">85+ (Prime)</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Timeframe</label>
+                <select id="timeframe">
+                    <option value="5m">5 Min</option>
+                    <option value="15m" selected>15 Min</option>
+                    <option value="1h">1 Hour</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Market</label>
+                <select id="market">
+                    <option value="all" selected>All</option>
+                    <option value="nasdaq">NASDAQ</option>
+                    <option value="nyse">NYSE</option>
+                </select>
+            </div>
+        </div>
+        
+        <button class="scan-btn" id="scanBtn" onclick="startScan()">Hunt Parabolic Setups</button>
+    </div>
+    
+    <div class="dashboard" id="dashboard">
+        <div class="dash-header">
+            <div class="dash-title">Scan Progress</div>
+            <div class="dash-stats">
+                <div class="dash-stat">
+                    <div class="dash-value" id="statScanned">0</div>
+                    <div class="dash-label">Scanned</div>
+                </div>
+                <div class="dash-stat">
+                    <div class="dash-value" id="statFound" style="color: var(--primary)">0</div>
+                    <div class="dash-label">Setups</div>
+                </div>
+            </div>
+        </div>
+        <div class="progress-bg">
+            <div class="progress-fill" id="progressBar"></div>
+        </div>
+    </div>
+    
+    <div id="results">
+        <div class="empty-state">
+            Configure filters and tap "Hunt Parabolic Setups" to find the next NCI
+        </div>
+    </div>
+    
+    <!-- Chart Modal -->
+    <div class="chart-modal" id="chartModal">
+        <div class="chart-header">
+            <div class="chart-title" id="chartTitle">Chart</div>
+            <button class="chart-close" onclick="closeChart()">✕</button>
+        </div>
+        <iframe class="chart-frame" id="chartFrame" sandbox="allow-same-origin allow-scripts allow-popups allow-forms"></iframe>
+        <div class="chart-fallback" id="chartFallback">
+            <p>Unable to load chart directly.</p>
+            <a href="#" class="chart-link" id="chartLink" target="_blank">Open in TradingView</a>
+        </div>
+    </div>
+    
+    <!-- Watchlist Panel -->
+    <div class="watchlist-panel" id="watchlistPanel">
+        <div class="watchlist-header">
+            <div class="watchlist-title">⭐ My Watchlist</div>
+            <button class="close-btn" onclick="toggleWatchlist()">✕</button>
+        </div>
+        <div id="watchlistContent">
+            <p style="color: var(--text-secondary); text-align: center; padding: 40px;">No stocks watched yet</p>
+        </div>
+    </div>
+    
+    <!-- Watchlist Toggle Button -->
+    <button class="watchlist-toggle" id="watchlistBtn" onclick="toggleWatchlist()">
+        ⭐
+        <span class="watchlist-badge" id="watchlistBadge" style="display: none">0</span>
+    </button>
+    
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <span style="font-size: 20px;">✓</span>
+        <span id="toastMessage">Added to watchlist</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // ALL CONFIGURATION AND DATA FIRST
+        // ==========================================
+        
+        const CONFIG = {
+            PROXIES: [
+                'https://api.allorigins.win/raw?url=',
+                'https://corsproxy.io/?'
+            ]
+        };
+        
+        // Stock universe - MUST be defined before any function uses it
+        const STOCKS = [
+            'MULN', 'TTOO', 'NVAX', 'XELA', 'CEI', 'BBIG', 'ATER', 'SDC', 'WISH', 'CLOV',
+            'WKHS', 'AMC', 'GME', 'BBBY', 'BB', 'NOK', 'SNDL', 'TLRY', 'ACB', 'CGC',
+            'CRON', 'F', 'NIO', 'XPEV', 'LI', 'FSR', 'GOEV', 'HYLN', 'XL', 'QS',
+            'SPCE', 'RKLB', 'ASTS', 'ASTR', 'VORB', 'MNTS', 'BARK', 'PETS', 'CHWY', 'CVNA',
+            'VRM', 'LOTZ', 'SFT', 'PTON', 'NLS', 'BODY', 'VLTA', 'CHPT', 'BLNK', 'EVGO',
+            'BEEM', 'SPWR', 'RUN', 'ENPH', 'SEDG', 'NOVA', 'ARRY', 'MARA', 'RIOT', 'HUT',
+            'BITF', 'CLSK', 'CORZ', 'BTBT', 'SOS', 'EBON', 'TELL', 'FCEL', 'PLUG', 'BE',
+            'OPTT', 'SUNW', 'OEG', 'GTE', 'ZOM', 'CIDM', 'OBSV', 'SENS', 'OCGN', 'INO',
+            'SRNE', 'TNXP', 'BNGO', 'NAKD', 'CTRM', 'NAK', 'DNN', 'UEC', 'UUUU', 'URG',
+            'LEU', 'CCJ', 'NXE', 'SOFI', 'PLTR', 'HOOD', 'RBLX', 'U', 'COIN', 'SQ',
+            'SHOP', 'DKNG', 'LCID', 'RIVN', 'GOEV', 'ALT', 'GOVX'
+        ];
+        
+        // ==========================================
+        // STATE VARIABLES
+        // ==========================================
+        
+        let currentMode = 'prebreakout';
+        let isScanning = false;
+        let watchlist = [];
+        let scanResults = [];
+        
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            loadWatchlist();
+        });
+        
+        // ==========================================
+        // CORE FUNCTIONS
+        // ==========================================
+        
+        function setMode(mode, btn) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+        
+        async function fetchWithProxy(url) {
+            for (let proxy of CONFIG.PROXIES) {
+                try {
+                    const response = await fetch(proxy + encodeURIComponent(url), { timeout: 10000 });
+                    if (response.ok) return await response.json();
+                } catch (e) {}
+            }
+            return null;
+        }
+        
+        async function startScan() {
+            if (isScanning) return;
+            isScanning = true;
+            
+            const btn = document.getElementById('scanBtn');
+            const dashboard = document.getElementById('dashboard');
+            const results = document.getElementById('results');
+            
+            btn.disabled = true;
+            btn.textContent = 'Hunting...';
+            dashboard.classList.add('active');
+            
+            results.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <div style="color: var(--text-secondary); margin-top: 20px;">Scanning ${STOCKS.length} stocks...</div>
+                </div>
+            `;
+            
+            const filters = {
+                maxPrice: parseFloat(document.getElementById('maxPrice').value),
+                minScore: parseInt(document.getElementById('minScore').value)
+            };
+            
+            scanResults = [];
+            let scanned = 0;
+            
+            for (let i = 0; i < STOCKS.length; i++) {
+                const ticker = STOCKS[i];
+                
+                try {
+                    const data = await fetchWithProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=15m&range=5d`);
+                    
+                    if (data && data.chart && data.chart.result) {
+                        const setup = analyzeStock(data, ticker, filters);
+                        if (setup) {
+                            scanResults.push(setup);
+                            displayResult(setup, results);
+                        }
+                    }
+                } catch (e) {
+                    console.error(`Error scanning ${ticker}:`, e);
+                }
+                
+                scanned++;
+                document.getElementById('statScanned').textContent = scanned;
+                document.getElementById('statFound').textContent = scanResults.length;
+                document.getElementById('progressBar').style.width = ((scanned / STOCKS.length) * 100) + '%';
+                
+                // Small delay to prevent rate limiting
+                await new Promise(r => setTimeout(r, 100));
+            }
+            
+            // Remove loading
+            const loading = results.querySelector('.loading');
+            if (loading) loading.remove();
+            
+            if (scanResults.length === 0) {
+                results.innerHTML += `
+                    <div class="empty-state">
+                        No setups found. Try lowering the minimum score.
+                    </div>
+                `;
+            }
+            
+            btn.disabled = false;
+            btn.textContent = 'Hunt Again';
+            isScanning = false;
+        }
+        
+        function analyzeStock(data, ticker, filters) {
+            const result = data.chart.result[0];
+            const meta = result.meta;
+            const quote = result.indicators.quote[0];
+            
+            const price = meta.regularMarketPrice || meta.previousClose;
+            if (!price || price > filters.maxPrice || price < 0.50) return null;
+            
+            const closes = quote.close.filter(c => c !== null);
+            const volumes = quote.volume.filter(v => v !== null);
+            const highs = quote.high.filter(h => h !== null);
+            const lows = quote.low.filter(l => l !== null);
+            
+            if (closes.length < 20 || volumes.length < 20) return null;
+            
+            // VWAP
+            let vwapSum = 0, volSum = 0;
+            for (let i = Math.max(0, closes.length - 20); i < closes.length; i++) {
+                vwapSum += closes[i] * volumes[i];
+                volSum += volumes[i];
+            }
+            const vwap = vwapSum / volSum;
+            
+            // Bollinger Bandwidth
+            const period = 20;
+            const sma = closes.slice(-period).reduce((a,b) => a+b) / period;
+            const variance = closes.slice(-period).reduce((a, val) => a + Math.pow(val - sma, 2), 0) / period;
+            const stdDev = Math.sqrt(variance);
+            const bandWidth = ((sma + stdDev * 2) - (sma - stdDev * 2)) / sma * 100;
+            
+            // RSI
+            let gains = 0, losses = 0;
+            for (let i = 1; i <= 14 && i < closes.length; i++) {
+                const change = closes[closes.length - i] - closes[closes.length - i - 1];
+                if (change > 0) gains += change;
+                else losses -= change;
+            }
+            const rs = (gains / 14) / (losses / 14 || 1);
+            const rsi = 100 - (100 / (1 + rs));
+            
+            // Volume trend
+            const avgVol = volumes.slice(-20, -5).reduce((a,b) => a+b) / 15;
+            const recentVol = volumes.slice(-5).reduce((a,b) => a+b) / 5;
+            const volTrend = recentVol / avgVol;
+            
+            // Structure - higher lows
+            const recentLows = lows.slice(-20);
+            let higherLows = 0;
+            for (let i = 1; i < recentLows.length; i++) {
+                if (recentLows[i] > recentLows[i-1] * 0.98) higherLows++;
+            }
+            const structureScore = (higherLows / 19) * 100;
+            
+            const vwapDist = Math.abs(price - vwap) / price * 100;
+            
+            // Calculate setup score
+            let score = 0;
+            let signals = [];
+            
+            // Bollinger squeeze (25 points max)
+            if (bandWidth < 5) {
+                score += 25;
+                signals.push({icon: '🎯', text: 'Bollinger Squeeze', status: 'green'});
+            } else if (bandWidth < 8) {
+                score += 15;
+                signals.push({icon: '⚡', text: 'Tightening', status: 'yellow'});
+            } else {
+                signals.push({icon: '⚠️', text: 'Wide Bands', status: 'red'});
+            }
+            
+            // VWAP coil (20 points max)
+            if (vwapDist < 2) {
+                score += 20;
+                signals.push({icon: '🌀', text: 'VWAP Coil', status: 'green'});
+            } else if (vwapDist < 5) {
+                score += 10;
+                signals.push({icon: '📍', text: 'Near VWAP', status: 'yellow'});
+            }
+            
+            // Volume dry-up (20 points max)
+            if (volTrend < 0.7) {
+                score += 20;
+                signals.push({icon: '🤫', text: 'Volume Dry-Up', status: 'green'});
+            } else if (volTrend < 1.0) {
+                score += 10;
+                signals.push({icon: '📉', text: 'Declining Vol', status: 'yellow'});
+            }
+            
+            // RSI position (20 points max)
+            if (rsi > 40 && rsi < 60) {
+                score += 20;
+                signals.push({icon: '⚖️', text: 'RSI Neutral (Room)', status: 'green'});
+            } else if (rsi > 35 && rsi < 65) {
+                score += 10;
+                signals.push({icon: '📊', text: 'RSI OK', status: 'yellow'});
+            }
+            
+            // Structure (15 points max)
+            if (structureScore > 70) {
+                score += 15;
+                signals.push({icon: '📈', text: 'Higher Lows', status: 'green'});
+            }
+            
+            if (score < filters.minScore) return null;
+            
+            const change = ((price - closes[closes.length - 2]) / closes[closes.length - 2]) * 100;
+            const phase = score >= 85 ? 'breakout-ready' : score >= 70 ? 'coiling' : 'developing';
+            
+            return {
+                ticker,
+                price,
+                change,
+                vwap,
+                vwapDistance: vwapDist.toFixed(2),
+                bandWidth: bandWidth.toFixed(2),
+                rsi: Math.round(rsi),
+                volumeTrend: volTrend.toFixed(2),
+                structureScore: Math.round(structureScore),
+                totalScore: score,
+                signals,
+                phase,
+                exchange: meta.exchangeName || 'NYSE'
+            };
+        }
+        
+        function displayResult(setup, container) {
+            // Remove loading on first result
+            const loading = container.querySelector('.loading');
+            if (loading && scanResults.length === 1) {
+                loading.remove();
+            }
+            
+            const isWatched = watchlist.find(w => w.ticker === setup.ticker);
+            
+            const card = document.createElement('div');
+            card.className = 'result-card ' + (setup.phase === 'breakout-ready' ? 'breakout-ready' : '');
+            
+            card.innerHTML = `
+                <div class="phase-badge phase-${setup.phase === 'breakout-ready' ? 'breakout' : 'base'}">
+                    ${setup.phase === 'breakout-ready' ? 'BREAKOUT READY' : 'COILING'}
+                </div>
+                
+                <div class="stock-header">
+                    <div class="stock-name">
+                        <h3>${setup.ticker}</h3>
+                        <div class="stock-meta">${setup.exchange} • Score: ${setup.totalScore}/100</div>
+                    </div>
+                    <div class="price-display">
+                        <div class="current-price">$${setup.price.toFixed(2)}</div>
+                        <div class="price-change ${setup.change >= 0 ? 'up' : 'down'}">
+                            ${setup.change >= 0 ? '+' : ''}${setup.change.toFixed(2)}%
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="setup-metrics">
+                    <div class="metric">
+                        <div class="metric-value" style="color: ${setup.bandWidth < 5 ? 'var(--primary)' : 'var(--warning)'}">${setup.bandWidth}%</div>
+                        <div class="metric-label">Band Width</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" style="color: ${setup.rsi > 40 && setup.rsi < 60 ? 'var(--primary)' : 'var(--warning)'}">${setup.rsi}</div>
+                        <div class="metric-label">RSI</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" style="color: ${setup.volumeTrend < 0.8 ? 'var(--primary)' : 'var(--warning)'}">${setup.volumeTrend}x</div>
+                        <div class="metric-label">Volume</div>
+                    </div>
+                </div>
+                
+                <div class="compression-bar">
+                    <div class="compression-label">
+                        <span>Setup Quality</span>
+                        <span>${setup.totalScore}%</span>
+                    </div>
+                    <div class="compression-bg">
+                        <div class="compression-fill ${setup.totalScore >= 85 ? 'compression-high' : setup.totalScore >= 70 ? 'compression-med' : 'compression-low'}" 
+                             style="width: ${setup.totalScore}%"></div>
+                    </div>
+                </div>
+                
+                <div class="signal-list">
+                    ${setup.signals.map(s => `
+                        <div class="signal-item">
+                            <div class="signal-icon signal-${s.status}">${s.icon}</div>
+                            <span>${s.text}</span>
+                        </div>
+                    `).join('')}
+                </div>
+                
+                <div class="action-bar">
+                    <button class="action-btn ${isWatched ? 'watched' : ''}" onclick="addToWatchlist('${setup.ticker}', ${setup.price}, ${setup.totalScore})">
+                        ${isWatched ? '✓ Watched' : '👁️ Watch'}
+                    </button>
+                    <button class="action-btn primary" onclick="openChart('${setup.ticker}')">
+                        📊 Chart
+                    </button>
+                </div>
+            `;
+            
+            container.appendChild(card);
+        }
+        
+        // ==========================================
+        // WATCHLIST FUNCTIONS
+        // ==========================================
+        
+        function loadWatchlist() {
+            try {
+                const stored = localStorage.getItem('parabolic_watchlist');
+                if (stored) {
+                    watchlist = JSON.parse(stored);
+                }
+            } catch (e) {
+                watchlist = [];
+            }
+            updateWatchlistUI();
+        }
+        
+        function addToWatchlist(ticker, price, score) {
+            if (watchlist.find(w => w.ticker === ticker)) {
+                showToast(`${ticker} already in watchlist`);
+                return;
+            }
+            
+            watchlist.push({
+                ticker,
+                price,
+                score,
+                addedAt: new Date().toLocaleString()
+            });
+            
+            saveWatchlist();
+            updateWatchlistUI();
+            showToast(`Added ${ticker} to watchlist`);
+            
+            // Update button
+            const btn = event.target;
+            if (btn) {
+                btn.textContent = '✓ Watched';
+                btn.classList.add('watched');
+            }
+        }
+        
+        function removeFromWatchlist(ticker) {
+            watchlist = watchlist.filter(w => w.ticker !== ticker);
+            saveWatchlist();
+            updateWatchlistUI();
+            showToast(`Removed ${ticker}`);
+        }
+        
+        function saveWatchlist() {
+            try {
+                localStorage.setItem('parabolic_watchlist', JSON.stringify(watchlist));
+            } catch (e) {}
+        }
+        
+        function updateWatchlistUI() {
+            const container = document.getElementById('watchlistContent');
+            const badge = document.getElementById('watchlistBadge');
+            
+            if (watchlist.length > 0) {
+                badge.textContent = watchlist.length;
+                badge.style.display = 'flex';
+            } else {
+                badge.style.display = 'none';
+            }
+            
+            if (watchlist.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 40px;">No stocks watched yet</p>';
+                return;
+            }
+            
+            container.innerHTML = watchlist.map(item => `
+                <div class="watchlist-item">
+                    <div class="watchlist-info">
+                        <h4>${item.ticker}</h4>
+                        <p>$${item.price.toFixed(2)} • Score: ${item.score} • ${item.addedAt}</p>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="action-btn primary" style="padding: 8px 12px; font-size: 12px;" onclick="openChart('${item.ticker}')">Chart</button>
+                        <button class="remove-btn" onclick="removeFromWatchlist('${item.ticker}')">Remove</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function toggleWatchlist() {
+            document.getElementById('watchlistPanel').classList.toggle('open');
+        }
+        
+        // ==========================================
+        // CHART FUNCTIONS
+        // ==========================================
+        
+        function openChart(ticker) {
+            const modal = document.getElementById('chartModal');
+            const frame = document.getElementById('chartFrame');
+            const fallback = document.getElementById('chartFallback');
+            const title = document.getElementById('chartTitle');
+            const link = document.getElementById('chartLink');
+            
+            title.textContent = `${ticker} Chart`;
+            
+            // TradingView URL
+            const tvUrl = `https://www.tradingview.com/chart/?symbol=${ticker}&interval=15&theme=dark`;
+            
+            // Set fallback link
+            link.href = tvUrl;
+            
+            // Show modal
+            modal.classList.add('active');
+            
+            // Try iframe
+            frame.src = tvUrl;
+            frame.style.display = 'block';
+            fallback.style.display = 'none';
+            
+            // Check if loaded after 3 seconds
+            setTimeout(() => {
+                try {
+                    if (!frame.contentDocument || frame.contentDocument.body.innerHTML === '') {
+                        showChartFallback();
+                    }
+                } catch (e) {
+                    // Cross-origin error means it might have loaded
+                }
+            }, 3000);
+            
+            showToast(`Opening ${ticker} chart...`);
+        }
+        
+        function showChartFallback() {
+            document.getElementById('chartFrame').style.display = 'none';
+            document.getElementById('chartFallback').style.display = 'block';
+        }
+        
+        function closeChart() {
+            const modal = document.getElementById('chartModal');
+            const frame = document.getElementById('chartFrame');
+            
+            modal.classList.remove('active');
+            frame.src = '';
+        }
+        
+        // ==========================================
+        // UTILITIES
+        // ==========================================
+        
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
